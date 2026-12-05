@@ -37,6 +37,9 @@ import rhflow.backend.exception.BusinessException;
 @Service
 public class AuthService {
 
+    public static final String RECOVERY_NEUTRAL_MESSAGE =
+            "Se o e-mail estiver cadastrado e ativo em nossa base, você receberá as instruções de recuperação em instantes.";
+
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
@@ -44,8 +47,11 @@ public class AuthService {
     private final long expirationMinutes;
 
     private final EmailService emailService;
+    private final TurnstileService turnstileService;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final long RESET_CODE_EXPIRATION_MINUTES = 15;
+    private static final long RESET_CODE_COOLDOWN_SECONDS = 60;
+    private static final int MAX_RESET_CODE_ATTEMPTS = 5;
 
     public AuthService(
             UsuarioRepository usuarioRepository,
@@ -53,12 +59,14 @@ public class AuthService {
             JwtEncoder jwtEncoder,
             AuditoriaService auditoriaService,
             EmailService emailService,
+            TurnstileService turnstileService,
             @Value("${app.jwt.expiration-minutes}") long expirationMinutes) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.auditoriaService = auditoriaService;
         this.emailService = emailService;
+        this.turnstileService = turnstileService;
         this.expirationMinutes = expirationMinutes;
     }
 
@@ -150,19 +158,24 @@ public class AuthService {
     }
 
     @Transactional
-    public void solicitarRecuperacaoSenha(ForgotPasswordRequest request) {
+    public void solicitarRecuperacaoSenha(ForgotPasswordRequest request, String clientIp) {
+        turnstileService.validar(request.turnstileToken(), clientIp);
+
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
-        usuarioRepository.findByEmailIgnoreCase(email).ifPresent(usuario -> {
-            if (!usuario.isAtivo()) {
+        usuarioRepository.findByEmailIgnoreCaseAndAtivoTrue(email).ifPresent(usuario -> {
+            LocalDateTime agora = LocalDateTime.now();
+            LocalDateTime geradoEm = usuario.getResetTokenGeradoEm();
+            if (geradoEm != null
+                    && geradoEm.isAfter(agora.minusSeconds(RESET_CODE_COOLDOWN_SECONDS))) {
                 return;
             }
 
             String codigo = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
             usuario.setResetTokenHash(passwordEncoder.encode(codigo));
-            usuario.setResetTokenExpiraEm(
-                    LocalDateTime.now().plusMinutes(RESET_CODE_EXPIRATION_MINUTES)
-            );
+            usuario.setResetTokenExpiraEm(agora.plusMinutes(RESET_CODE_EXPIRATION_MINUTES));
+            usuario.setResetTokenGeradoEm(agora);
+            usuario.setResetTokenTentativas(0);
             usuarioRepository.save(usuario);
 
             emailService.enviarCodigoRecuperacao(usuario.getEmail(), usuario.getNome(), codigo);
@@ -179,25 +192,38 @@ public class AuthService {
         });
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public void redefinirSenha(ResetPasswordRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         String codigo = request.codigo().trim();
 
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(email)
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCaseAndAtivoTrue(email)
                 .orElseThrow(() -> new BusinessException("Código de verificação inválido ou expirado."));
 
-        if (!usuario.isAtivo()
-                || usuario.getResetTokenHash() == null
+        LocalDateTime agora = LocalDateTime.now();
+        if (usuario.getResetTokenHash() == null
                 || usuario.getResetTokenExpiraEm() == null
-                || usuario.getResetTokenExpiraEm().isBefore(LocalDateTime.now())
-                || !passwordEncoder.matches(codigo, usuario.getResetTokenHash())) {
+                || !usuario.getResetTokenExpiraEm().isAfter(agora)) {
+            throw new BusinessException("Código de verificação inválido ou expirado.");
+        }
+
+        if (!passwordEncoder.matches(codigo, usuario.getResetTokenHash())) {
+            int tentativas = usuario.getResetTokenTentativas() + 1;
+            if (tentativas >= MAX_RESET_CODE_ATTEMPTS) {
+                usuario.setResetTokenHash(null);
+                usuario.setResetTokenExpiraEm(null);
+                usuario.setResetTokenTentativas(0);
+            } else {
+                usuario.setResetTokenTentativas(tentativas);
+            }
+            usuarioRepository.save(usuario);
             throw new BusinessException("Código de verificação inválido ou expirado.");
         }
 
         usuario.setSenhaHash(passwordEncoder.encode(request.novaSenha()));
         usuario.setResetTokenHash(null);
         usuario.setResetTokenExpiraEm(null);
+        usuario.setResetTokenTentativas(0);
         usuarioRepository.save(usuario);
 
         auditoriaService.registrarComoUsuario(

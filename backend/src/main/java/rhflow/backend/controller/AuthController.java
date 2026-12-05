@@ -12,7 +12,9 @@ import rhflow.backend.dto.LoginRequest;
 import rhflow.backend.dto.LoginResponse;
 import rhflow.backend.dto.ResetPasswordRequest;
 import rhflow.backend.service.AuthService;
+import rhflow.backend.service.RateLimitService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 
 @RestController
@@ -20,9 +22,11 @@ import java.util.UUID;
 public class AuthController {
 
     private final AuthService authService;
+    private final RateLimitService rateLimitService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, RateLimitService rateLimitService) {
         this.authService = authService;
+        this.rateLimitService = rateLimitService;
     }
 
     @PostMapping("/login")
@@ -48,11 +52,15 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     public ResponseEntity<java.util.Map<String, String>> forgotPassword(
-            @Valid @RequestBody ForgotPasswordRequest request
+            @Valid @RequestBody ForgotPasswordRequest request,
+            HttpServletRequest servletRequest
     ) {
-        authService.solicitarRecuperacaoSenha(request);
+        authService.solicitarRecuperacaoSenha(
+                request,
+                rateLimitService.resolveClientIp(servletRequest)
+        );
         return ResponseEntity.ok(java.util.Map.of(
-                "message", "Se o e-mail estiver cadastrado e ativo, enviaremos um código de verificação."
+                "message", AuthService.RECOVERY_NEUTRAL_MESSAGE
         ));
     }
 

@@ -66,6 +66,12 @@ public class Usuario {
     @Column(name = "reset_token_expira_em")
     private LocalDateTime resetTokenExpiraEm;
 
+    @Column(name = "reset_token_gerado_em")
+    private LocalDateTime resetTokenGeradoEm;
+
+    @Column(name = "reset_token_tentativas", nullable = false)
+    private int resetTokenTentativas;
+
     public String getResetTokenHash() {
         return resetTokenHash;
     }
@@ -80,6 +86,22 @@ public class Usuario {
 
     public void setResetTokenExpiraEm(LocalDateTime resetTokenExpiraEm) {
         this.resetTokenExpiraEm = resetTokenExpiraEm;
+    }
+
+    public LocalDateTime getResetTokenGeradoEm() {
+        return resetTokenGeradoEm;
+    }
+
+    public void setResetTokenGeradoEm(LocalDateTime resetTokenGeradoEm) {
+        this.resetTokenGeradoEm = resetTokenGeradoEm;
+    }
+
+    public int getResetTokenTentativas() {
+        return resetTokenTentativas;
+    }
+
+    public void setResetTokenTentativas(int resetTokenTentativas) {
+        this.resetTokenTentativas = resetTokenTentativas;
     }
 
     public UUID getId() {

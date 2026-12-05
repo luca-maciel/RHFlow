@@ -1,10 +1,11 @@
 import "../../index.css";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ArrowLeft, KeyRound, Mail, Moon, Sun } from "lucide-react";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { api } from "../../services/api";
 
 type AuthStep = "login" | "forgot" | "reset";
@@ -19,6 +20,9 @@ export default function AuthPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileInstance | null>(null);
+
   // Login
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -31,10 +35,18 @@ export default function AuthPage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
 
+  const resetTurnstile = () => {
+    setTurnstileToken("");
+    turnstileRef.current?.reset();
+  };
+
   const goToStep = (next: AuthStep) => {
     setStep(next);
     setErrorMsg("");
     setSuccessMsg("");
+    if (next === "forgot") {
+      resetTurnstile();
+    }
   };
 
   const handleLogin = async (event: FormEvent) => {
@@ -69,22 +81,35 @@ export default function AuthPage() {
     setErrorMsg("");
     setSuccessMsg("");
 
+    if (!turnstileToken) {
+      setErrorMsg("Conclua a validação humana antes de continuar.");
+      return;
+    }
+
     try {
       setSubmitting(true);
       const { data } = await api.post<{ message?: string }>(
         "/auth/forgot-password",
-        { email: recoveryEmail.trim() },
+        {
+          email: recoveryEmail.trim(),
+          turnstileToken,
+        },
       );
+      resetTurnstile();
       setStep("reset");
       setSuccessMsg(
         data?.message ??
-          "Se o e-mail estiver cadastrado e ativo, enviamos um código de 6 dígitos.",
+          "Se o e-mail estiver cadastrado e ativo em nossa base, você receberá as instruções de recuperação em instantes.",
       );
     } catch (error) {
+      resetTurnstile();
       if (axios.isAxiosError(error)) {
+        const responseMessage =
+          error.response?.data?.message ?? error.response?.data?.detail;
         setErrorMsg(
-          error.response?.data?.message ??
-            "Não foi possível processar a solicitação.",
+          typeof responseMessage === "string"
+            ? responseMessage
+            : "Não foi possível processar a solicitação.",
         );
       } else {
         setErrorMsg("Ocorreu um erro inesperado.");
@@ -126,9 +151,12 @@ export default function AuthPage() {
       setSuccessMsg("Senha redefinida com sucesso! Entre com sua nova senha.");
     } catch (error) {
       if (axios.isAxiosError(error)) {
+        const responseMessage =
+          error.response?.data?.message ?? error.response?.data?.detail;
         setErrorMsg(
-          error.response?.data?.message ??
-            "Código de verificação inválido ou expirado.",
+          typeof responseMessage === "string"
+            ? responseMessage
+            : "Código de verificação inválido ou expirado.",
         );
       } else {
         setErrorMsg("Ocorreu um erro inesperado.");
@@ -559,6 +587,17 @@ export default function AuthPage() {
                     </div>
                   </div>
 
+                  <Turnstile
+                    ref={turnstileRef}
+                    siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
+                    onSuccess={setTurnstileToken}
+                    onExpire={() => setTurnstileToken("")}
+                    onError={() => {
+                      setTurnstileToken("");
+                      setErrorMsg("A validação humana falhou. Tente novamente.");
+                    }}
+                  />
+
                   {errorMsg && (
                     <div
                       role="alert"
@@ -570,7 +609,7 @@ export default function AuthPage() {
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || !turnstileToken}
                     className="
                       mt-1
                       h-[48px]
