@@ -1,5 +1,6 @@
 package rhflow.backend.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,13 +20,18 @@ public class TurnstileService {
     private final String secretKey;
     private final boolean enabled;
 
+    @Autowired
     public TurnstileService(
-        @Value("${app.turnstile.secret-key:}") String secretKey,
-        @Value("${app.turnstile.enabled:true}") boolean enabled) {
-    this.restClient = RestClient.create();
-    this.secretKey = secretKey;
-    this.enabled = enabled;
-}
+            @Value("${app.turnstile.secret-key:}") String secretKey,
+            @Value("${app.turnstile.enabled:true}") boolean enabled) {
+        this(RestClient.builder(), secretKey, enabled);
+    }
+
+    TurnstileService(RestClient.Builder restClientBuilder, String secretKey, boolean enabled) {
+        this.restClient = restClientBuilder.build();
+        this.secretKey = secretKey;
+        this.enabled = enabled;
+    }
 
     public void validar(String token, String clientIp) {
         if (!enabled) {
