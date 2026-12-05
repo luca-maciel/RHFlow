@@ -14,6 +14,7 @@ export default function AuthPage() {
   const { login, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
   const [step, setStep] = useState<AuthStep>("login");
   const [submitting, setSubmitting] = useState(false);
@@ -587,16 +588,24 @@ export default function AuthPage() {
                     </div>
                   </div>
 
-                  <Turnstile
-                    ref={turnstileRef}
-                    siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-                    onSuccess={setTurnstileToken}
-                    onExpire={() => setTurnstileToken("")}
-                    onError={() => {
-                      setTurnstileToken("");
-                      setErrorMsg("A validação humana falhou. Tente novamente.");
-                    }}
-                  />
+                  {siteKey ? (
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={siteKey}
+                      onSuccess={(token) => setTurnstileToken(token)}
+                      onExpire={() => setTurnstileToken("")}
+                      onError={() => setTurnstileToken("")}
+                      options={{ theme: "dark" }}
+                    />
+                  ) : (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3.5 py-3 text-[11px] font-medium text-amber-600"
+                    >
+                      O Turnstile não está configurado neste build. Defina
+                      VITE_TURNSTILE_SITE_KEY para habilitar a recuperação.
+                    </div>
+                  )}
 
                   {errorMsg && (
                     <div
@@ -609,7 +618,7 @@ export default function AuthPage() {
 
                   <button
                     type="submit"
-                    disabled={submitting || !turnstileToken}
+                    disabled={submitting || !siteKey || !turnstileToken}
                     className="
                       mt-1
                       h-[48px]
