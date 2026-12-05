@@ -20,13 +20,12 @@ public class TurnstileService {
     private final boolean enabled;
 
     public TurnstileService(
-            RestClient.Builder restClientBuilder,
-            @Value("${app.turnstile.secret-key:}") String secretKey,
-            @Value("${app.turnstile.enabled:true}") boolean enabled) {
-        this.restClient = restClientBuilder.build();
-        this.secretKey = secretKey;
-        this.enabled = enabled;
-    }
+        @Value("${app.turnstile.secret-key:}") String secretKey,
+        @Value("${app.turnstile.enabled:true}") boolean enabled) {
+    this.restClient = RestClient.create();
+    this.secretKey = secretKey;
+    this.enabled = enabled;
+}
 
     public void validar(String token, String clientIp) {
         if (!enabled) {
