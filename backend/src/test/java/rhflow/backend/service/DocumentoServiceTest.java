@@ -108,6 +108,34 @@ class DocumentoServiceTest {
     }
 
     @Test
+    @DisplayName("Deve rejeitar documento maior que 4 MB")
+    void deveRejeitarDocumentoMaiorQueQuatroMb() {
+        MockMultipartFile arquivo = new MockMultipartFile(
+                "arquivo",
+                "documento.pdf",
+                "application/pdf",
+                new byte[4 * 1024 * 1024 + 1]
+        );
+
+        when(funcionarioRepository.findById(funcionarioDonoId)).thenReturn(Optional.of(funcionarioDono));
+
+        BusinessException ex = assertThrows(
+                BusinessException.class,
+                () -> documentoService.enviarDocumento(
+                        funcionarioDonoId,
+                        "Documento",
+                        TipoDocumento.COMPROVANTE,
+                        null,
+                        null,
+                        arquivo
+                )
+        );
+
+        assertEquals("O documento deve ter no máximo 4 MB.", ex.getMessage());
+        verify(storageService, never()).armazenar(any());
+    }
+
+    @Test
     @DisplayName("Deve bloquear download quando colaborador tenta baixar documento de outro funcionário")
     void deveBloquearDownloadDeOutroColaborador() {
         UUID documentoId = UUID.randomUUID();

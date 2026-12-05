@@ -136,8 +136,8 @@ export default function EmployeeModal({
       setError("Formato de imagem inválido. Utilize JPEG, PNG ou WEBP.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("A foto deve ter no máximo 5 MB.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("A foto deve ter no máximo 4 MB.");
       return;
     }
     setError("");
@@ -287,7 +287,7 @@ export default function EmployeeModal({
                 <p className="mt-0.5 text-[11px] text-muted">
                   {photoFile
                     ? photoFile.name
-                    : "Formatos aceitos: JPEG, PNG ou WEBP até 5 MB."}
+                    : "Formatos aceitos: JPEG, PNG ou WEBP até 4 MB."}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   <button

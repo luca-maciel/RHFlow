@@ -34,7 +34,7 @@ public class FuncionarioService {
     private final AuditoriaService auditoriaService;
     
     private static final Path FOTOS_DIR = Paths.get("uploads", "fotos-funcionarios");
-    private static final long MAX_FOTO_BYTES = 5 * 1024 * 1024; // 5 MB
+    private static final long MAX_FOTO_BYTES = 4L * 1024 * 1024;
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
             "image/jpeg", "image/png", "image/webp"
     );
@@ -46,7 +46,7 @@ public class FuncionarioService {
             throw new BusinessException("Selecione uma imagem válida.");
         }
         if (arquivo.getSize() > MAX_FOTO_BYTES) {
-            throw new BusinessException("A foto deve ter no máximo 5 MB.");
+            throw new BusinessException("A foto deve ter no máximo 4 MB.");
         }
 
         String contentType = arquivo.getContentType();

@@ -28,6 +28,8 @@ import java.util.UUID;
 @Transactional
 public class DocumentoService {
 
+    private static final long MAX_DOCUMENTO_BYTES = 4L * 1024 * 1024;
+
     private final DocumentoRepository documentoRepository;
     private final SolicitacaoDocumentoRepository solicitacaoRepository;
     private final FuncionarioRepository funcionarioRepository;
@@ -63,6 +65,9 @@ public class DocumentoService {
 
         if (titulo == null || titulo.isBlank()) {
             throw new BusinessException("O título do documento é obrigatório.");
+        }
+        if (arquivo != null && arquivo.getSize() > MAX_DOCUMENTO_BYTES) {
+            throw new BusinessException("O documento deve ter no máximo 4 MB.");
         }
 
         SolicitacaoDocumento solicitacao = null;

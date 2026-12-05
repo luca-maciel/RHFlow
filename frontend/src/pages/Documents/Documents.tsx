@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import axios from "axios";
 import {
   CheckCircle2,
@@ -685,6 +691,18 @@ function UploadDocumentModal({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null;
+    if (file && file.size > 4 * 1024 * 1024) {
+      setArquivo(null);
+      setFormError("O arquivo deve ter no máximo 4 MB.");
+      e.target.value = "";
+      return;
+    }
+    setArquivo(file);
+    setFormError("");
+  }
+
   useEffect(() => {
     if (!isOpen) return;
     setFormError("");
@@ -718,6 +736,10 @@ function UploadDocumentModal({
     }
     if (!arquivo) {
       setFormError("Selecione um arquivo (PDF, PNG, JPG ou DOCX).");
+      return;
+    }
+    if (arquivo.size > 4 * 1024 * 1024) {
+      setFormError("O arquivo deve ter no máximo 4 MB.");
       return;
     }
 
@@ -825,13 +847,13 @@ function UploadDocumentModal({
 
             <div>
               <label className="mb-2 block text-xs font-semibold text-foreground">
-                Arquivo (PDF, PNG, JPG ou DOCX até 10MB)
+                Arquivo (PDF, PNG, JPG ou DOCX até 4 MB)
               </label>
               <input
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.docx"
                 disabled={saving}
-                onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+                onChange={handleFileChange}
                 className="w-full rounded-xl border border-app-border bg-background p-2.5 text-xs text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
               />
             </div>
