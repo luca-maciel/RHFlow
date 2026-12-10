@@ -21,14 +21,14 @@ A aplicação utiliza **persistência poliglota**, separando dados transacionais
 
 1. **PostgreSQL (Banco Relacional Principal):**
    - Configurado via **Spring Data JPA / Hibernate** em `src/main/resources/application.properties`.
-   - Armazena entidades de negócio com integridade referencial (`funcionarios`, `empresas`, `departamentos`, `cargos`, `contratos`, `ferias`, `documentos`, `usuarios`, `perfis` e `permissoes`).
+   - Armazena entidades de negócio com integridade referencial (`funcionario`, `empresas`, `departamentos`, `cargos`, `contratos`, `ferias`, `documentos`, `usuarios`, `perfis` e `permissoes`).
 2. **MongoDB (Banco NoSQL de Auditoria):**
    - Configurado via **Spring Data MongoDB** (`rhflow_audit`).
    - Armazena documentos de log de auditoria com registro das operações críticas realizadas no sistema.
 
 ### Segurança das Credenciais
 
-Nenhuma credencial de acesso ao banco de dados é versionada no código-fonte. Todas as strings de conexão, usuários e senhas são injetados em tempo de execução por meio de **variáveis de ambiente**:
+Nenhuma credencial de acesso ao banco de dados é versionada no código-fonte. Todas as strings de conexão, usuários e senhas são injetadas em tempo de execução por meio de **variáveis de ambiente**:
 
 ```properties
 # PostgreSQL
