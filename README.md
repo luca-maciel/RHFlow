@@ -12,6 +12,7 @@ O **RHFlow** é uma plataforma web corporativa para centralização e automaçã
 
 - **Aplicação Web (Produção):** [https://rhflow.dev.br](https://rhflow.dev.br)
 - **API REST (Produção):** [https://api.rhflow.dev.br](https://api.rhflow.dev.br)
+- **Documentação do Back-End & Relatório de Testes CRUD (Entrega 7):** [`backend/README.md`](./backend/README.md)
 
 ---
 
@@ -52,6 +53,8 @@ O sistema adota uma arquitetura desacoplada cliente-servidor com **persistência
 - **Banco Não Relacional:** MongoDB / MongoDB Atlas (`rhflow_audit` para logs de auditoria)
 - **Comunicação Externa:** `RestClient` nativo para integração com APIs de verificação (Cloudflare Turnstile) e `JavaMailSender` (SMTP) para notificações e recuperação de senha.
 
+> **Persistência e Testes de CRUD:** Os detalhes técnicos de conexão com PostgreSQL/MongoDB, migrations do Flyway, tratamento de erros e o **relatório simplificado de testes de CRUD com evidências** estão documentados em [`backend/README.md`](./backend/README.md).
+
 ### Front-End (`frontend/`)
 - **Core:** React, TypeScript e Vite
 - **Roteamento & Estado:** React Router DOM (SPA com fallback de rotas)
@@ -60,7 +63,7 @@ O sistema adota uma arquitetura desacoplada cliente-servidor com **persistência
 
 ### Infraestrutura & DevOps
 - **Containerização:** Docker (builds multi-stage para Maven/JRE e Node/Nginx) e Docker Compose
-- **Servidor Web SPA:** Nginx configurado com `try_files` para rotas React e `client_max_body_size 5M`
+- **Servidor Web SPA:** Nginx configurado com `try_files` para rotas React e `client_max_body_size 5M` (margem para requisições multipart contendo arquivos de até **4 MB**)
 - **Hospedagem & DNS:** Render (Web Service + Static Site) e Cloudflare (DNS, SSL e Turnstile)
 
 ---
@@ -76,7 +79,7 @@ O RHFlow implementa múltiplas camadas de proteção tanto nos endpoints autenti
    - **Anti-enumeração:** Resposta neutra (`HTTP 200 OK`) independente de o e-mail existir ou estar ativo na base.
    - **Cooldown de 60 segundos:** Impede reenvios consecutivos para o mesmo endereço em menos de 1 minuto.
    - **Proteção contra Brute-Force de OTP:** Invalidação automática do código de 6 dígitos após **5 tentativas incorretas**.
-5. **Controle de Upload:** Limite rígido de **4 MB** por arquivo validado no front-end, Nginx (`5M` de payload total) e Spring Multipart/Services.
+5. **Controle de Upload:** Limite rígido de **4 MB** por arquivo validado no front-end, Spring Multipart/Services e margem de **5 MB** de payload total no Nginx.
 
 ---
 
@@ -85,6 +88,8 @@ O RHFlow implementa múltiplas camadas de proteção tanto nos endpoints autenti
 ```text
 RHFlow/
 ├── backend/
+│   ├── docs/
+│   │   └── evidencias/              # Capturas de tela dos testes de CRUD (Entrega 7)
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/rhflow/backend/
@@ -99,7 +104,8 @@ RHFlow/
 │   │   │       └── application.properties
 │   │   └── test/                    # Testes unitários e de integração
 │   ├── Dockerfile
-│   └── pom.xml
+│   ├── pom.xml
+│   └── README.md                    # Documentação técnica do Back-End e Relatório CRUD
 ├── frontend/
 │   ├── src/
 │   │   ├── components/              # Componentes reutilizáveis e fluxo de Auth
